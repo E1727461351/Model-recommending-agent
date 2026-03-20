@@ -1,0 +1,9 @@
+[
+    {
+        "model_type": "tensorflow",
+        "scene": "predict_quality",
+        "input": "(1,80008,3)",
+        "model": "C:\\Users\\Administrator\\Desktop\\2.0\\model_base\\cnn.h5",
+        "output": "roughness"
+    }
+]

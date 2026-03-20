@@ -1,0 +1,59 @@
+{
+    "operate_name": "产品质量预测",
+    "except_result": "选取合适的计算模型预测用户指定机器的产品质量",
+    "tool_catalog": "需要调用的get_data.py,process.py,read_json.py文件均在C:/Users/Administrator/Desktop/project/code/目录下。所有路径都要用正斜杠 /，禁止用反斜杠。 ",
+    "operate_desc": "该方法用于预测用户指定机器的产品质量。有多台设备时应该将任务分为多个子任务逐个完成，禁止同时处理。需要严格按照步骤执行，并且在每一步骤中处理可能出现的错误情况，每次预测完成后都要考虑是否需要更换默认模型。",
+    "error_except":"任意一步骤出现错误都要停止后续操作，返回错误步骤的step_name和具体错误，并结束推理",
+    "operate_step": [
+        {
+            "step_num": "1",
+            "step_name": "明确用户需要预测的机器编号",
+            "step_desc": "分析用户请求，明确需要预测的机器编号，如1号机、第1个机器等，只要描述中带1，都应视为1号机器，其余编号同理"
+        },
+        {
+            "step_num": "2",
+            "step_name": "获取机器传感器数据，输入为2个：设备编号、获取的数据类型",
+            "step_desc": "运行get_data.py文件从数据库获取当前设备的最新传感器数据。将step1中明确的机器编号(如'1')、'sensor'作为程序输入"
+        },
+        {
+            "step_num": "3",
+            "step_name": "对获取数据做预处理，输入为3个：计算场景、输入格式、临时数据文件路径",
+            "step_desc": "运行process.py文件对传感器数据做预处理，将'传感器数据预处理'、'1,80008,3'、数据文件路径'C:/Users/Administrator/Desktop/project/code/data.txt'作为程序输入."
+        },
+        {
+            "step_num": "4",
+            "step_name": "提取机器数据特征，输入为3个：计算场景、输入格式、临时预处理数据文件路径",
+            "step_desc": "运行process.py文件提取数据特征，将'传感器数据特征提取'、'1,80008,3'、数据文件路径'C:/Users/Administrator/Desktop/project/code/pre_data.npy'作为程序输入."
+        },
+        {
+            "step_num": "5",
+            "step_name": "获取可用计算模型列表",
+            "step_desc": "运行read_json.py文件读取注册表获取模型注册信息,将表文件路径:'C:/Users/Administrator/Desktop/project/code/register_table.json'作为程序输入."
+        },
+        {
+            "step_num": "6",
+            "step_name": "使用默认模型进行预测",
+            "step_desc": "根据step5中得到的模型列表，选择default=true的默认模型，运行表中给定的预测用的.py文件进行产品质量预测，将特征数据文件路径'C:/Users/Administrator/Desktop/project/code/feature.npy'作为程序输入，获取预测结果并记录"
+        },
+        {
+            "step_num": "7",
+            "step_name": "诊断结果不理想时的处理逻辑",
+            "step_desc": "如果step6中获取的结果的概率小于0.4，返回该结果并结束操作，否则进入step8重新选择默认模型进行预测"
+        },
+        {
+            "step_num": "8",
+            "step_name": "重新选择默认模型",
+            "step_desc": "依次运行step5中获取的模型列表中的每个模型给定的评估用的.py文件进行模型性能评估，将测试集路径'C:/Users/Administrator/Desktop/project/code/data.npy'作为程序输入，获取所有模型的loss并记录"
+        },
+        {
+            "step_num": "9",
+            "step_name": "汇总并返回结果",
+            "step_desc": "将step8中所有模型的结果进行汇总，选择loss最低的模型作为默认模型，将注册表中该模型的default标记更新为true，其他计算场景为质量预测的模型的default标记更新为False"
+        },
+        {
+            "step_num": "10",
+            "step_name": "使用更新后的默认模型进行最终诊断",
+            "step_desc": "使用更新后的默认模型，调用该模型给定的.py文件再次进行质量预测，将特征数据文件路径'C:/Users/Administrator/Desktop/project/code/feature.npy'作为程序输入，获取最终结果并返回给用户"
+        }
+    ]
+}

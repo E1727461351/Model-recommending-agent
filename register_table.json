@@ -1,0 +1,56 @@
+[
+    {
+        "模型名称": "conv1d",
+        "计算场景": "粗糙度预测",
+        "输入格式": "1,80008,3",
+        "模型文件路径": "C:/Users/Administrator/Desktop/project/code/models/1/conv1d.pth",
+        "default": false,
+        "模型调用文件": "C:/Users/Administrator/Desktop/project/code/models/1/predict_conv1d.py",
+        "模型评估文件": "C:/Users/Administrator/Desktop/project/code/models/1/eval_conv1d.py"
+    },
+    {
+        "模型名称": "roughness_model_v2",
+        "计算场景": "粗糙度预测",
+        "输入格式": "1,80008,3",
+        "模型文件路径": "C:/Users/Administrator/Desktop/project/code/models/2/bilstm.pth",
+        "default": false,
+        "模型调用文件": "C:/Users/Administrator/Desktop/project/code/models/2/predict_bilstm.py",
+        "模型评估文件": "C:/Users/Administrator/Desktop/project/code/models/2/eval_bilstm.py"
+    },
+    {
+        "模型名称": "roughness_model_v3",
+        "计算场景": "粗糙度预测",
+        "输入格式": "1,80008,3",
+        "模型文件路径": "C:/Users/Administrator/Desktop/project/code/cnn.h5",
+        "default": true,
+        "模型调用文件": "C:/Users/Administrator/Desktop/project/code/predict_cnn.py",
+        "模型评估文件": "C:/Users/Administrator/Desktop/project/code/eval_cnn.py"
+    },
+    {
+        "模型名称":"fault_detection_model_v1",
+        "计算场景":"故障检测",
+        "输入格式":"1,80008,3",
+        "模型文件路径":"C:/Users/Administrator/Desktop/project/code/models/6/fault_conv1d.pth",
+        "default": true,
+        "模型调用文件": "C:/Users/Administrator/Desktop/project/code/models/6/predict_conv1d_fault.py",
+        "模型评估文件": "C:/Users/Administrator/Desktop/project/code/models/6/eval_conv1d_fault.py"
+    },
+    {
+        "模型名称":"fault_detection_model_v2",
+        "计算场景":"故障检测",
+        "输入格式":"1,80008,3",
+        "模型文件路径":"C:/Users/Administrator/Desktop/project/code/models/7/fault_dicnn.pth",
+        "default": false,
+        "模型调用文件": "C:/Users/Administrator/Desktop/project/code/models/7/predict_dicnn_fault.py",
+        "模型评估文件": "C:/Users/Administrator/Desktop/project/code/models/7/eval_dicnn_fault.py"
+    },
+    {
+        "模型名称":"fault_detection_model_v3",
+        "计算场景":"故障检测",
+        "输入格式":"1,80008,3",
+        "模型文件路径":"C:/Users/Administrator/Desktop/project/code/models/8/fault_resnet1d.pth",
+        "default": false,
+        "模型调用文件": "C:/Users/Administrator/Desktop/project/code/models/8/predict_resnet1d_fault.py",
+        "模型评估文件": "C:/Users/Administrator/Desktop/project/code/models/8/eval_resnet1d_fault.py"
+    }
+]

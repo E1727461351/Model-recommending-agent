@@ -1,0 +1,101 @@
+[
+  {
+    "nodeName": "end1",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 81
+      },
+      {
+        "Capacity Utilization": 80
+      }
+    ]
+  },
+  {
+    "nodeName": "end2",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 95
+      },
+      {
+        "Capacity Utilization": 91
+      }
+    ]
+  },
+  {
+    "nodeName": "end3",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 97
+      },
+      {
+        "Capacity Utilization": 90
+      }
+    ]
+  },
+  {
+    "nodeName": "end4",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 92
+      },
+      {
+        "Capacity Utilization": 90
+      }
+    ]
+  },
+  {
+    "nodeName": "end5",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 95
+      },
+      {
+        "Capacity Utilization": 87
+      }
+    ]
+  },
+  {
+    "nodeName": "end6",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 91
+      },
+      {
+        "Capacity Utilization": 92
+      }
+    ]
+  },
+  {
+    "nodeName": "end7",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 97
+      },
+      {
+        "Capacity Utilization": 91
+      }
+    ]
+  },
+  {
+    "nodeName": "end8",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 98
+      },
+      {
+        "Capacity Utilization": 100
+      }
+    ]
+  },
+  {
+    "nodeName": "end9",
+    "statedata": [
+      {
+        "Overall Equipment Effectiveness": 100
+      },
+      {
+        "Capacity Utilization": 83
+      }
+    ]
+  }
+]

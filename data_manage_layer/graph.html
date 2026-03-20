@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="Zh-cn">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intelligent Production Line</title>
+  <style>
+    body {
+      padding: 0;
+      margin: 0;
+      position: relative;
+      /* margin-top: 20px; */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    #cy {
+      width: 95%;
+      height: 95%;
+      /* margin-left: 50px; */
+      /* border: 1px solid black; */
+    }
+
+    #info {
+      width: 30%;
+      height: 35%;
+      margin-top: auto;
+      margin-bottom: 5px;
+      overflow: auto;
+      display: none;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      margin: 5px;
+      padding: 8px;
+      /* background-color: rgba(0, 0, 0, 0.3); */
+      background-color: rgba(255, 200, 97, 0.7);
+      color: rgb(0, 0, 0);
+      border-radius: 4px;
+    }
+
+    #monitor {
+      width: 30%;
+      height: 35%;
+      margin-top: auto;
+      margin-bottom: 5px;
+      overflow: auto;
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 0;
+      margin: 5px;
+      padding: 8px;
+      /* background-color: rgba(0, 0, 0, 0.3); */
+      background-color: rgba(255, 200, 97, 0.7);
+      color: rgb(0, 0, 0);
+      border-radius: 4px;
+      font-size: 25px;
+    }
+
+    #list {
+      /* column-count: 5; */
+      color: black;
+    }
+
+    #list li {
+      font-size: 25px;
+      padding: 5px;
+      /* 根据需要调整字体大小 */
+    }
+
+    .key {
+      font-weight: bold;
+    }
+
+    .tooltip {
+      position: absolute;
+      padding: 5px;
+      /* background-color: rgba(0, 0, 0, 0.3); */
+      background-color: rgba(255, 200, 97, 0.7);
+      color: black;
+      border-radius: 4px;
+      pointer-events: none;
+      font-size: 25px;
+      display: none;
+      z-index: 1000;
+      max-width: 300px;
+      word-wrap: break-word;
+    }
+  </style>
+  <script src="js/dagre.min.js"></script>
+  <script src="js/cytoscape.min.js"></script>
+  <script src="js/cytoscape-dagre.min.js"></script>
+</head>
+
+<body>
+  <div id="cy"></div>
+  <div id="monitor">
+    <b style="font-size: 30px;">Status of Production Line</b>
+    <ul id="listup"></ul>
+    <!-- <ul>
+      <li><b>nodeName: </b>end1</li>
+      <li><b>Overall Equipment Effectiveness: </b>78%</li>
+      <li><b>Capacity Utilization: </b>71%</li>
+    </ul> -->
+  </div>
+  <div id="info">
+    <b style="font-size: 30px;" id="status"></b>
+    <button style="font-size: 25px;margin-left:10px" id="jumpBtn">显示更多</button>
+    <ul id="list"></ul>
+  </div>
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    setTimeout(() => {
+      window.location.reload();
+    }, 60000);
+    cytoscape.use(window.cytoscapeDagre);
+    document.addEventListener('DOMContentLoaded', async function () {
+
+      let nodes = [];
+      let edges = [];
+      let dataMsg = [];
+      let stateMsg = [];
+      // 当前选中的节点
+      let selectNodeName = "";
+
+      await fetch('./jsons/graph.json',{ cache: 'no-store' })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('网络响应失败');
+          }
+          return response.json();
+        })
+        .then(data => {
+          console.log(data);
+          dataMsg = data.unique_node_data_array;
+          let newData = data.common_attrs_array.filter(item => {
+            if (!item.children) {
+              nodes.push({
+                data: {
+                  id: item.nodeName,
+                  type: item.type,
+                  mac_address: item.mac_address,
+                  status: item.status
+                },
+                classes: item.status === 'dead' ? 'dead' : item.type
+              });
+              return false;
+            }
+            else {
+              return true;
+            }
+          });
+
+          console.log("newData", newData);
+
+          function processNode (node, parentId = null, level = 0) {
+            let nodeId = node.nodeName;
+            nodes.push({
+              data: {
+                id: nodeId,
+                type: node.type,
+                mac_address: node.mac_address,
+                order: node.order || "0",
+                status: node.status
+                // level: level
+              },
+              classes: node.status === 'dead' ? 'dead' : node.type
+            });
+
+            if (parentId) {
+              edges.push({
+                data: {
+                  source: parentId,
+                  target: nodeId
+                }
+              });
+            }
+
+            if (node.children) {
+              if (node.type === "cloud") {
+                node.children.forEach(child => {
+                  processNode(child, nodeId, level + 1);
+                });
+              } else if (node.type === "edge") {
+                let groupedChildren = node.children.reduce((acc, child) => {
+                  let order = parseInt(child.order, 10) || 0;
+                  if (!acc[order]) acc[order] = [];
+                  acc[order].push(child);
+                  return acc;
+                }, {});
+
+                Object.keys(groupedChildren).sort((a, b) => a - b).forEach(order => {
+                  groupedChildren[order].forEach(child => {
+                    processNode(child, nodeId, level + 1);
+                    nodeId = child.nodeName;
+                  });
+                });
+              } else {
+                node.children.forEach(child => {
+                  processNode(child, nodeId, level + 1);
+                });
+              }
+            }
+          }
+
+          processNode(newData[0]);
+          console.log("最终结果", nodes, edges);
+        })
+        .catch(error => {
+          console.log(error);
+        });
+
+      await fetch('./jsons/state.json',{ cache: 'no-store' })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('网络响应失败');
+          }
+          return response.json();
+        })
+        .then(data => {
+          console.log("state", data);
+          stateMsg = data;
+        })
+        .catch(error => {
+          console.log(error);
+        });
+
+      var cy = cytoscape({
+        container: document.getElementById('cy'),
+
+        boxSelectionEnabled: false,
+        autounselectify: true,
+
+
+        style: cytoscape.stylesheet()
+          .selector('node')
+          .css({
+            'height': 150,
+            'width': 150,
+            'background-fit': 'contain',
+            'border-color': '#000',
+            'border-width': 0,
+            'border-opacity': 0.5,
+            'label': 'data(id)',
+            'font-size': 35,
+            // 'events': 'no'
+            // 'shape': 'rectangle'
+          })
+          .selector('edge')
+          .css({
+            'curve-style': 'bezier',
+            'width': 15,
+            'target-arrow-shape': 'triangle',
+            // 'line-color': '#ffaaaa',
+            // 'target-arrow-color': '#ffaaaa'
+          })
+          .selector('.cloud')
+          .css({
+            'background-image': "url('./image/cloud.png')",
+            "background-color": "white"
+          })
+          .selector('.edge')
+          .css({
+            'background-image': "url('./image/end.png')",
+            "background-color": "white"
+          })
+          .selector('.device')
+          .css({
+            'background-image': "url('./image/end.png')",
+            "background-color": "white"
+          })
+          .selector('.dead')
+          .css({
+            'background-image': "url('./image/dead.png')",
+            "background-color": "white"
+          })
+          .selector('.selectend')
+          .css({
+            'border-color': 'red',
+            'border-width': 5,
+            'background-image': "url('./image/selectend.png')",
+            // "background-color": "rgb(200,100,100)",
+            'color': 'red' // 选中时文本颜色
+          })
+          .selector('.selectcloud')
+          .css({
+            'border-color': 'red',
+            'border-width': 5,
+            'background-image': "url('./image/selectcloud.png')",
+            // "background-color": "rgb(200,100,100)",
+            'color': 'red' // 选中时文本颜色
+          })
+          .selector('.selectdead')
+          .css({
+            'border-color': 'red',
+            'border-width': 5,
+            'background-image': "url('./image/selectdead.png')",
+            // "background-color": "rgb(200,100,100)",
+            'color': 'red' // 选中时文本颜色
+          }),
+
+        // elements: {
+        //   nodes: [
+        //     { data: { id: 'cat' }, classes: 'cloud' },
+        //     { data: { id: 'bird' }, classes: 'edge' },
+        //     { data: { id: 'ladybug' }, classes: 'edge' },
+        //     { data: { id: 'aphid' }, classes: 'end' },
+        //     { data: { id: 'rose' }, classes: 'end' },
+        //     { data: { id: 'grasshopper' }, classes: 'edge' },
+        //     { data: { id: 'plant' }, classes: 'end' },
+        //     { data: { id: 'wheat' }, classes: 'end' }
+        //   ],
+        //   edges: [
+        //     { data: { source: 'cat', target: 'bird' } },
+        //     { data: { source: 'bird', target: 'ladybug' } },
+        //     { data: { source: 'bird', target: 'grasshopper' } },
+        //     { data: { source: 'grasshopper', target: 'plant' } },
+        //     { data: { source: 'grasshopper', target: 'wheat' } },
+        //     { data: { source: 'ladybug', target: 'aphid' } },
+        //     { data: { source: 'aphid', target: 'rose' } }
+        //   ]
+        // },
+        elements: {
+          nodes: nodes,
+          edges: edges
+        },
+
+        layout: {
+          name: 'dagre',
+          rankDir: 'LR',
+          nodeSep: 200,   // 调整节点之间的水平距离
+          edgeSep: 10,   // 调整边之间的距离
+          rankSep: 100,  // 调整层之间的距离
+          padding: 10,    // 图形的填充
+        }
+      }); // cy init
+
+
+      cy.nodes().forEach(function (node) {
+        node.grabbable(false);
+      });
+
+      // 将对象中的属性生成li标签
+      function getLi (list, object) {
+        for (key in object) {
+          // var listItem = document.createElement('li');
+          // listItem.textContent = `${key}: ${object[key]}`;
+          // // listItem.innerHTML = `<span class="key">${item}:</span> ${key[item]}`;
+          // list.append(listItem);
+          list.push(`<li><b>${key}: </b>${object[key]}</li>`);
+        }
+      }
+
+      // 点数据更新
+      cy.on('click', 'node', function (event) {
+        let info = document.getElementById('info');
+        let title = document.getElementById("status");
+        document.getElementById('monitor').style.display = 'none';
+
+        var node = event.target;
+
+        cy.nodes().removeClass('selectcloud');
+        cy.nodes().removeClass('selectdead');
+        cy.nodes().removeClass('selectend');
+        console.log('data', node.data());   // 点的id
+        let dataNode = node.data();
+        selectNodeName = node.data().id;
+        if (dataNode.type !== "cloud") {
+          document.getElementById('monitor').style.display = 'block';
+          title.textContent = "Status of the End";
+        } else {
+          title.textContent = "Status of the Cloud";
+        }
+        info.style.display = 'block';
+
+        if (dataNode.type == "cloud") {
+          node.toggleClass('selectcloud');
+        } else if (dataNode.status == "dead") {
+          node.toggleClass('selectdead');
+        } else {
+          node.toggleClass('selectend');
+        }
+
+
+        let id = node.data().id;
+
+        var list = document.getElementById('list');
+        list.innerHTML = '';
+        let listItem = [];
+        for (var key of dataMsg) {
+          if (key.nodeName === id) {
+            console.log("key", key);
+            for (var item in key) {
+              console.log("item", key[item]);
+              console.log("item", key);
+              if (item === 'type') {
+                continue;
+              }
+              if (Array.isArray(key[item]) && key[item].length !== 0 && typeof key[item][0] === 'object') {
+                key[item].forEach(a => {
+                  getLi(listItem, a)
+                })
+              } else {
+                listItem.push(`<li><b>${item}: </b>${key[item]}</li>`);
+              }
+            }
+          }
+        }
+        console.log("listItem", listItem);
+
+        list.innerHTML = (listItem.join(""));
+
+        var listup = document.getElementById('listup');
+        listup.innerHTML = '';
+        let listItem1 = [];
+        for (var key of stateMsg) {
+          if (key.nodeName === id) {
+            console.log("key", key);
+            for (var item in key) {
+              console.log("item", key[item]);
+              console.log("item", key);
+              if (item === 'type') {
+                continue;
+              }
+              if (Array.isArray(key[item]) && key[item].length !== 0 && typeof key[item][0] === 'object') {
+                key[item].forEach(a => {
+                  getLi(listItem1, a)
+                })
+              } else {
+                listItem1.push(`<li><b>${item}: </b>${key[item]}</li>`);
+              }
+            }
+          }
+          console.log("listItem1", listItem1);
+
+          listup.innerHTML = (listItem1.join(""));
+        }
+      })
+
+      const tooltip = document.getElementById('tooltip');
+
+      // 将对象属性格式化为 HTML 列表
+      function formatNodeData (data) {
+        console.log("data", data);
+
+        return `<ul>${Object.entries(data)
+          .map(([key, value]) => `<li><b style>${key}:</b> ${value}</li>`)
+          .filter(item => !item.includes('type'))
+          .join('')}</ul>`;
+      }
+
+      // 监听节点的鼠标移入事件
+      cy.on('mouseover', 'node', (event) => {
+        const node = event.target;
+        const nodeData = node.data();
+
+        // 设置提示框内容
+        tooltip.innerHTML = formatNodeData(nodeData);
+        tooltip.style.display = 'block';
+      });
+
+      // 监听鼠标移动事件，更新提示框位置
+      cy.on('mousemove', 'node', (event) => {
+        tooltip.style.left = `${event.originalEvent.pageX + 10}px`;
+        tooltip.style.top = `${event.originalEvent.pageY + 10}px`;
+      });
+
+      // 监听节点的鼠标移出事件，隐藏提示框
+      cy.on('mouseout', 'node', () => {
+        tooltip.style.display = 'none';
+      });
+
+      // 显示更多跳转
+      document.getElementById("jumpBtn").addEventListener("click", function () {
+        window.open(`data.html?id=${selectNodeName}`, '_blank');
+      });
+    })
+  </script>
+</body>
+
+</html>

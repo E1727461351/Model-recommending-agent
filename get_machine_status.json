@@ -1,0 +1,45 @@
+{
+    "operate_name": "获取机器状态",
+    "except_result":"从mes、scada设备获取机器状态",
+    "note":"将查找到的这些指定编号的机器的各种数据全部返回给用户后停止所有行动,数据必须是文件内的真实数据，禁止自行生成",
+    "tool_catalog":"需要调用的文件位置为C:/Users/Administrator/Desktop/project/code/get_data.py。所有路径都要用正斜杠 /，禁止用反斜杠 。",
+    "operate_desc":"有多台设备时应该将任务分为多个子任务逐个完成，禁止同时处理。该方法用于获取当前时刻所有机器的状态信息，包括mes和scada设备的状态。用户需指定需要查询的机器编号。需要严格按照步骤执行，并且在每一步骤中处理可能出现的错误情况。",
+    "operate_step":[
+        {
+            "step_num": "1",
+            "step_name": "明确用户需要预测的机器编号",
+            "step_desc": "分析用户请求，明确需要预测的机器编号，如1号机、第1个机器等，只要描述中带1，都应视为1号机器，其余编号同理"
+        },
+        {
+            "error_except":{
+            "name":"step1中无法获取机器状态",
+            "operate":"停止执行后续操作，返回return的内容,并结束推理",
+            "return":"获取设备状态信息失败，请检查mes、scada设备是否正常工作，或联系管理员"
+        }
+        },
+        {
+            "step_num":"2",
+            "step_name":"查找机器状态",
+            "step_desc":"运行get_data.py从数据库获取当前设备的最新mes、scada数据，按顺序将step1中明确的机器编号(如'1')、'device'作为程序输入"
+        },
+        {
+            "error_except":{
+                "name":"step2中无法查找到用户指定编号的机器状态",
+                "operate":"停止执行后续操作，返回return的内容,并结束推理",
+                "return":"未找到指定编号的机器状态，请检查编号是否正确或联系管理员"
+            }
+        },
+        {
+            "step_num": "3",
+            "step_name": "获取查找结果",
+            "step_desc": "运行process.py文件查询设备数据，将'设备状态查询'、'C:/Users/Administrator/Desktop/project/code/data.txt'的作为程序输入.并查找输出结果中包含的设备编号、mac地址、rapidTraverse，roughRetractAmount，upperSectionSize，taperSize这6个属性返回给用户"
+        },
+        {
+            "error_except": {
+                "name": "step3中无法获取当前设备的查找结果",
+                "operate": "停止执行后续操作，返回return的内容,并结束推理",
+                "return": "未成功获取当前设备的查找结果，请检查机器编号是否正确、MQTT代理是否开启或联系管理员"
+            }
+        }
+    ]
+}

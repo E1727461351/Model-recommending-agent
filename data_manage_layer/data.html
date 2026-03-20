@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+  <meta charset="UTF-8">
+  <title>多行 JSON 展示</title>
+  <style>
+    #txtDisplay {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      border: 1px solid #ccc;
+      padding: 10px;
+      width: 98%;
+    }
+  </style>
+</head>
+
+<body>
+  <h2 id="title">数据展示</h2>
+  <div id="txtDisplay">加载中...</div>
+
+  <script>
+    // 获取 URL 中的查询参数对象
+    const params = new URLSearchParams(window.location.search);
+    // 获取参数 id 的值
+    const id = params.get('id');
+    document.getElementById('title').textContent = `${id} 数据展示`;
+
+    function fetchTxtData () {
+      fetch(`./data/${id}.txt`)
+        .then(response => {
+          if (!response.ok) throw new Error('读取失败');
+          return response.text();
+        })
+        .then(text => {
+          // 过滤空行
+          const lines = text
+            .split('\n')
+            .map(line => line.trim())
+            .filter(line => line.length > 0);
+
+          const parsed = lines.map(line => {
+            try {
+              return JSON.parse(line);
+            } catch (e) {
+              return { error: 'JSON 解析失败', raw: line };
+            }
+          });
+
+          const displayText = parsed.map(obj => JSON.stringify(obj)).join('\n\n');
+          document.getElementById('txtDisplay').textContent = displayText;
+        })
+        .catch(error => {
+          document.getElementById('txtDisplay').textContent = '错误：' + error.message;
+        });
+    }
+
+    setInterval(fetchTxtData, 1000);
+    fetchTxtData();
+  </script>
+</body>
+
+</html>
